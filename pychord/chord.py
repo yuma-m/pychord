@@ -201,7 +201,14 @@ on={self._on}"""
         """
         Return the component notes of chord formatted like ``["C4", "E4", "G4"]``.
 
-        :param root_pitch: The pitch of the root note.
+        For a slash chord, the bass note can take the base octave and the
+        root may appear an octave higher:
+
+        >>> Chord("Dm7/G").components_with_pitch(root_pitch=3)
+        ['G3', 'D4', 'F4', 'A4', 'C5']
+
+        :param root_pitch: Base octave for the chord voicing, not necessarily
+            the octave of the named root in a slash chord or inversion.
         """
         components = self.components(visible=False)
         notes = self.components(visible=True)
