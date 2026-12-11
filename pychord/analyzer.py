@@ -15,21 +15,17 @@ def find_chords_from_notes(notes: list[str]) -> list[Chord]:
         raise ValueError("Please specify notes which consist a chord.")
     notes = _remove_duplicate_notes(notes)
     root = notes[0]
-    root_and_positions = []
+    chords = []
     for rotated_notes in get_all_rotated_notes(notes):
         rotated_root = rotated_notes[0]
-        root_and_positions.append(
-            (rotated_root, notes_to_positions(rotated_notes, rotated_notes[0]))
-        )
-    chords = []
-    for temp_root, positions in root_and_positions:
+        positions = notes_to_positions(rotated_notes, rotated_root)
         quality = QualityManager().find_quality_from_components(positions)
         if quality is None:
             continue
-        if temp_root == root:
+        if rotated_root == root:
             chord = f"{root}{quality}"
         else:
-            chord = f"{temp_root}{quality}/{root}"
+            chord = f"{rotated_root}{quality}/{root}"
         chords.append(Chord(chord))
     return chords
 
