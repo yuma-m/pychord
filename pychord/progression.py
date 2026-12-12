@@ -1,5 +1,5 @@
 import copy
-from typing import Any
+from typing import Any, overload
 
 from .chord import Chord
 
@@ -10,6 +10,9 @@ class ChordProgression:
 
     :class:`Chord` instances passed to the progression are copied, so later
     changes to them do not affect the progression and vice versa.
+
+    Indexing returns a single chord. Slicing returns a list of the selected
+    chords, without copying the chord objects themselves.
 
     :param initial_chords: Initial chord or chords of the chord progression.
     """
@@ -42,7 +45,13 @@ class ChordProgression:
     def __len__(self) -> int:
         return len(self._chords)
 
-    def __getitem__(self, key: int) -> Chord:
+    @overload
+    def __getitem__(self, key: int) -> Chord: ...
+
+    @overload
+    def __getitem__(self, key: slice) -> list[Chord]: ...
+
+    def __getitem__(self, key: int | slice) -> Chord | list[Chord]:
         return self._chords[key]
 
     def __setitem__(self, key: int, value: str | Chord) -> None:
