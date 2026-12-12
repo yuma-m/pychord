@@ -144,7 +144,7 @@ def _apply_interval_to_note(root: str, interval: str) -> str:
     alterations, offset = _parse_interval(interval)
 
     # Apply the interval and alteration.
-    notes_in_key = scale_notes(root, "maj")
+    notes_in_key = _scale_notes(root, "maj")
     note = notes_in_key[offset % 7]
     for alteration in alterations:
         if alteration == "#":
@@ -175,11 +175,15 @@ def _parse_interval(interval: str) -> tuple[str, int]:
     return alterations, offset
 
 
-@functools.lru_cache
 def scale_notes(root: str, mode: str) -> list[str]:
     """
-    Return the list of note names in the given scale.
+    Return a new list of note names in the given scale.
     """
+    return list(_scale_notes(root, mode))
+
+
+@functools.lru_cache
+def _scale_notes(root: str, mode: str) -> tuple[str, ...]:
     alphabet = ["C", "D", "E", "F", "G", "A", "B"]
     root_val = note_to_val(root)
 
@@ -212,4 +216,4 @@ def scale_notes(root: str, mode: str) -> list[str]:
         else:
             raise ValueError(f"{root}{mode} scale requires too many accidentals")
 
-    return notes
+    return tuple(notes)
