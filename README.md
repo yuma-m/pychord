@@ -89,10 +89,18 @@ True
 
 ### Find chords from notes
 
+Pass the notes from lowest to highest. The first note is treated as the bass,
+which may differ from the chord root. The function checks rotations of the
+input; it does not try every ordering of the same notes.
+
 ```python
 >>> from pychord import find_chords_from_notes
 >>> find_chords_from_notes(["C", "E", "G"])
 [<Chord: C>]
+>>> find_chords_from_notes(["E", "G", "C"])
+[<Chord: C/E>]
+>>> find_chords_from_notes(["C", "G", "E"])
+[]
 >>> find_chords_from_notes(["F#", "A", "C", "D"])
 [<Chord: D7/F#>]
 >>> find_chords_from_notes(["F", "G", "C"])
