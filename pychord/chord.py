@@ -214,10 +214,14 @@ on={self._on}"""
         notes = self.components(visible=True)
         if components[0] < 0:
             components = [c + 12 for c in components]
-        return [
-            f"{n}{root_pitch + c // 12}"
+        # The octave number follows the letter: Cb5 is the same pitch as B4,
+        # and B#4 the same as C5.
+        octaves = [
+            (c - n.count("#") + n.count("b")) // 12
             for (n, c) in zip(notes, components, strict=True)
         ]
+        base = root_pitch + components[0] // 12 - octaves[0]
+        return [f"{n}{base + o}" for (n, o) in zip(notes, octaves, strict=True)]
 
     def _reconfigure_chord(self) -> None:
         inversion = f"/{self._inversion}" if self._inversion else ""

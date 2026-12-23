@@ -126,6 +126,12 @@ class TestChordComponentWithPitch(unittest.TestCase):
             ("Dm7/G", 3, ["G3", "D4", "F4", "A4", "C5"]),
             ("Db/C#", 4, ["C#4", "F4", "Ab4"]),
             ("Eadd9", 5, ["E5", "G#5", "B5", "F#6"]),
+            # The octave number changes between B and C, also for Cb and B#
+            ("Abm", 4, ["Ab4", "Cb5", "Eb5"]),
+            ("C#M7", 4, ["C#4", "E#4", "G#4", "B#4"]),
+            ("Cb", 4, ["Cb4", "Eb4", "Gb4"]),
+            ("B#", 4, ["B#4", "D##5", "F##5"]),
+            ("Abm/Cb", 4, ["Cb4", "Ab4", "Eb5"]),
         ]:
             with self.subTest(chord=chord, root_pitch=root_pitch):
                 c = Chord(chord)
