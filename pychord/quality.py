@@ -100,10 +100,21 @@ class QualityManager:
         self._qualities = {q: Quality(q, c) for q, c in DEFAULT_QUALITIES}
 
     def get_quality(self, name: str, inversion: int = 0) -> Quality:
-        if name not in self._qualities:
-            raise ValueError(f"Unknown quality: {name}")
-        # Create a new instance not to affect any existing instances
-        q = copy.deepcopy(self._qualities[name])
+        """
+        Get a quality by name.
+
+        Names not in the table are parsed as a base quality followed by
+        modifiers, e.g. ``"7(b9,#11)"``, ``"m7b5(11)"``, ``"madd11"``, ``"m7(omit5)"``.
+
+        :param name: Name of the quality.
+        :param inversion: Inversion to apply.
+        :raises ValueError: If the quality is unknown.
+        """
+        if name in self._qualities:
+            # Create a new instance not to affect any existing instances
+            q = copy.deepcopy(self._qualities[name])
+        else:
+            q = self._parse_quality(name)
         # apply requested inversion :
         for _ in range(inversion):
             _, max_o = _parse_interval(q._intervals[-1])
@@ -112,6 +123,16 @@ class QualityManager:
                 o += 7
             q._intervals = (*q._intervals[1:], f"{a}{o + 1}")
         return q
+
+    def _parse_quality(self, name: str) -> Quality:
+        for i in range(len(name) - 1, -1, -1):
+            base = self._qualities.get(name[:i])
+            if base is None:
+                continue
+            intervals = _apply_modifiers(base._intervals, name[i:], bare=i > 0)
+            if intervals is not None:
+                return Quality(name, intervals)
+        raise ValueError(f"Unknown quality: {name}")
 
     def get_qualities(self) -> dict[str, Quality]:
         return dict(self._qualities)
@@ -138,6 +159,66 @@ class QualityManager:
             if list(q.components) == components:
                 return copy.deepcopy(q)
         return None
+
+
+_ALTERED = r"[b#](?:5|9|11|13)"
+_TENSION = rf"{_ALTERED}|9|11|13"
+_ADD = r"add[b#]?(?:2|4|6|9|11|13)"
+_OMIT = r"(?:no|omit)[1-9]\d*"
+_MODIFIER_RE = re.compile(rf"{_TENSION}|{_ADD}|{_OMIT}")
+_TOKEN_RE = re.compile(rf"\(([^()]*)\)|({_ADD}|{_OMIT})|({_ALTERED})")
+
+
+def _apply_modifiers(
+    base: tuple[str, ...], modifiers: str, bare: bool
+) -> tuple[str, ...] | None:
+    """
+    Apply modifiers such as ``"(b9,#11)"``, ``"add9"`` or ``"no5"`` to the base intervals.
+
+    :param base: Intervals of the base quality.
+    :param modifiers: The rest of the quality name after the base.
+    :param bare: Whether altered tensions without parentheses are allowed.
+    :return: The resulting intervals, or None if ``modifiers`` cannot be parsed.
+    :raises ValueError: If a modifier omits a degree the chord doesn't have.
+    """
+    items: list[str] = []
+    pos = 0
+    while pos < len(modifiers):
+        m = _TOKEN_RE.match(modifiers, pos)
+        if m is None:
+            return None
+        group, standalone, tension = m.groups()
+        if group is not None:
+            parts = group.split(",")
+            if not all(_MODIFIER_RE.fullmatch(p) for p in parts):
+                return None
+            items.extend(parts)
+        elif standalone is not None:
+            items.append(standalone)
+        elif bare:
+            items.append(tension)
+        else:
+            return None
+        pos = m.end()
+
+    intervals = list(base)
+    for item in items:
+        if item.startswith(("no", "omit")):
+            degree = item.removeprefix("omit").removeprefix("no")
+            remaining = [i for i in intervals if i.lstrip("b#") != degree]
+            if degree == "1" or len(remaining) == len(intervals):
+                raise ValueError(f"Cannot omit degree {degree}")
+            intervals = remaining
+            continue
+        interval = item.removeprefix("add")
+        if interval in intervals:
+            continue
+        degree = interval.lstrip("b#")
+        if not item.startswith("add") and degree != interval and degree in intervals:
+            intervals[intervals.index(degree)] = interval
+        else:
+            intervals.append(interval)
+    return tuple(sorted(intervals, key=_get_interval_pitch))
 
 
 def _apply_interval_to_note(root: str, interval: str) -> str:
