@@ -41,6 +41,18 @@ def parse(chord: str) -> tuple[str, Quality, int, str]:
 
     _check_note(root)
 
+    # The quality itself can contain a slash (e.g. "6/9"), take it off first.
+    quality_name = max(
+        (
+            name
+            for name in QualityManager().get_qualities()
+            if "/" in name and f"{rest}/".startswith(f"{name}/")
+        ),
+        key=len,
+        default="",
+    )
+    rest = rest[len(quality_name) :]
+
     inversion = 0
     inversion_m = inversion_re.search(rest)
     if inversion_m:
@@ -54,7 +66,7 @@ def parse(chord: str) -> tuple[str, Quality, int, str]:
         _check_note(on)
     else:
         on = ""
-    quality = QualityManager().get_quality(rest, inversion)
+    quality = QualityManager().get_quality(quality_name + rest, inversion)
     return root, quality, inversion, on
 
 
