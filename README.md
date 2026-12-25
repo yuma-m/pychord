@@ -150,8 +150,27 @@ input; it does not try every ordering of the same notes.
 
 ### Supported and custom chord qualities
 
-All built-in qualities are defined in [`pychord/constants/qualities.py`](./pychord/constants/qualities.py)
+Base qualities are defined in [`pychord/constants/qualities.py`](./pychord/constants/qualities.py)
 and can be listed with `QualityManager().get_qualities()`.
+
+Other names are read as a base quality followed by modifiers:
+
+- tensions and alterations in parentheses, optionally comma-separated: `C7(b9,#11)`, `C7(b9)(13)`, `Cm7(9)`
+- altered tensions without parentheses after a base quality: `Cm7b9`, `C9#11`
+- `addN` to add a degree: `Cmadd11`
+- `noN` or `omitN` to drop a degree: `Cm7(omit5)`, `C9(no3)`
+
+An alteration replaces the unaltered degree, so `C7(b5)` has no perfect fifth.
+Different spellings of the same notes compare equal.
+
+```python
+>>> Chord("C7(b9,#11)").components()
+['C', 'E', 'G', 'Bb', 'Db', 'F#']
+>>> Chord("Cm7(omit5)").components()
+['C', 'Eb', 'Bb']
+>>> Chord("C7(b9)") == Chord("C7b9") == Chord("C7-9")
+True
+```
 
 You can add a new quality or override an existing one. The change applies process-wide
 to chords created afterwards; call `load_default_qualities()` to restore the defaults.
