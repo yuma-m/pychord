@@ -1,4 +1,3 @@
-import copy
 import functools
 import re
 import threading
@@ -110,19 +109,12 @@ class QualityManager:
         :param inversion: Inversion to apply.
         :raises ValueError: If the quality is unknown.
         """
-        if name in self._qualities:
-            # Create a new instance not to affect any existing instances
-            q = copy.deepcopy(self._qualities[name])
-        else:
-            q = self._parse_quality(name)
-        # apply requested inversion :
+        q = self._qualities.get(name) or self._parse_quality(name)
+        intervals = q._intervals
         for _ in range(inversion):
-            _, max_o = _parse_interval(q._intervals[-1])
-            a, o = _parse_interval(q._intervals[0])
-            while o < max_o:
-                o += 7
-            q._intervals = (*q._intervals[1:], f"{a}{o + 1}")
-        return q
+            intervals = _invert(intervals)
+        # Return a new instance so that callers never share one with the table
+        return Quality(q.quality, intervals)
 
     def _parse_quality(self, name: str) -> Quality:
         for i in range(len(name) - 1, -1, -1):
@@ -163,7 +155,7 @@ class QualityManager:
         """
         for q in self._qualities.values():
             if list(q.components) == components:
-                return copy.deepcopy(q)
+                return Quality(q.quality, q._intervals)
         return None
 
 
@@ -173,6 +165,25 @@ _ADD = r"add[b#]?(?:2|4|6|9|11|13)"
 _OMIT = r"(?:no|omit)[1-9]\d*"
 _MODIFIER_RE = re.compile(rf"{_TENSION}|{_ADD}|{_OMIT}")
 _TOKEN_RE = re.compile(rf"\(([^()]*)\)|({_ADD}|{_OMIT})|({_ALTERED})")
+
+
+def _invert(intervals: tuple[str, ...]) -> tuple[str, ...]:
+    """
+    Move the lowest interval up by octaves until it is above the highest one.
+    """
+    _, max_offset = _parse_interval(intervals[-1])
+    alterations, offset = _parse_interval(intervals[0])
+    while offset < max_offset:
+        offset += 7
+    return (*intervals[1:], f"{alterations}{offset + 1}")
+
+
+def _degree(interval: str) -> str:
+    return interval.lstrip("b#")
+
+
+def _is_omission(modifier: str) -> bool:
+    return modifier.startswith(("no", "omit"))
 
 
 def _apply_modifiers(
@@ -187,6 +198,38 @@ def _apply_modifiers(
     :return: The resulting intervals, or None if ``modifiers`` cannot be parsed.
     :raises ValueError: If a modifier omits a degree the chord doesn't have,
         or fewer than two notes would remain.
+    """
+    items = _tokenize_modifiers(modifiers, bare)
+    if items is None:
+        return None
+
+    # Apply modifiers in a fixed order so that the result doesn't depend on
+    # the order they are written in: alterations replace any spelling of
+    # their degree in the base, then tensions are added, then degrees omitted.
+    omits = [i for i in items if _is_omission(i)]
+    others = [i for i in items if not _is_omission(i)]
+    altered = {_degree(i) for i in others if i.startswith(("b", "#"))}
+    intervals = [i for i in base if _degree(i) not in altered]
+    for item in others:
+        interval = item.removeprefix("add")
+        if interval not in intervals:
+            intervals.append(interval)
+    for item in omits:
+        degree = item.removeprefix("omit").removeprefix("no")
+        remaining = [i for i in intervals if _degree(i) != degree]
+        if degree == "1" or len(remaining) == len(intervals):
+            raise ValueError(f"Cannot omit degree {degree}")
+        intervals = remaining
+    if len(intervals) < 2:
+        raise ValueError("A quality needs at least two notes")
+    return tuple(sorted(intervals, key=_get_interval_pitch))
+
+
+def _tokenize_modifiers(modifiers: str, bare: bool) -> list[str] | None:
+    """
+    Split modifiers such as ``"(b9,#11)add13"`` into ``["b9", "#11", "add13"]``.
+
+    :return: The modifiers, or None if ``modifiers`` cannot be parsed.
     """
     items: list[str] = []
     pos = 0
@@ -207,28 +250,7 @@ def _apply_modifiers(
         else:
             return None
         pos = m.end()
-
-    # Apply modifiers in a fixed order so that the result doesn't depend on
-    # the order they are written in: alterations replace any spelling of
-    # their degree in the base, then tensions are added, then degrees omitted.
-    omits = [i for i in items if i.startswith(("no", "omit"))]
-    additions = [i.removeprefix("add") for i in items if i not in omits]
-    altered = {
-        i.lstrip("b#") for i in items if i not in omits and i.startswith(("b", "#"))
-    }
-    intervals = [i for i in base if i.lstrip("b#") not in altered]
-    for interval in additions:
-        if interval not in intervals:
-            intervals.append(interval)
-    for item in omits:
-        degree = item.removeprefix("omit").removeprefix("no")
-        remaining = [i for i in intervals if i.lstrip("b#") != degree]
-        if degree == "1" or len(remaining) == len(intervals):
-            raise ValueError(f"Cannot omit degree {degree}")
-        intervals = remaining
-    if len(intervals) < 2:
-        raise ValueError("A quality needs at least two notes")
-    return tuple(sorted(intervals, key=_get_interval_pitch))
+    return items
 
 
 def _apply_interval_to_note(root: str, interval: str) -> str:
