@@ -151,7 +151,8 @@ input; it does not try every ordering of the same notes.
 ### Supported and custom chord qualities
 
 Base qualities are defined in [`pychord/constants/qualities.py`](./pychord/constants/qualities.py)
-and can be listed with `QualityManager().get_qualities()`.
+and can be listed with `QualityManager().get_qualities()`. The list doesn't include names built from
+a base quality and modifiers, such as `m7b5` or `7(b9)`.
 
 Other names are read as a base quality followed by modifiers:
 
@@ -160,7 +161,8 @@ Other names are read as a base quality followed by modifiers:
 - `addN` to add a degree: `Cmadd11`
 - `noN` or `omitN` to drop a degree: `Cm7(omit5)`, `C9(no3)`
 
-An alteration replaces the unaltered degree, so `C7(b5)` has no perfect fifth.
+An alteration replaces the base quality's note of the same degree, so `C7(b5)` has no perfect fifth
+and `Cdim(#5)` has no flat fifth. Omissions apply last, so the order of modifiers doesn't matter.
 Different spellings of the same notes compare equal.
 
 ```python
@@ -173,7 +175,8 @@ True
 ```
 
 You can add a new quality or override an existing one. The change applies process-wide
-to chords created afterwards; call `load_default_qualities()` to restore the defaults.
+to chords created afterwards, including names built on it with modifiers (overriding `7` also
+changes `7(b9)` and `7b5`); call `load_default_qualities()` to restore the defaults.
 
 ```python
 >>> from pychord import Chord, QualityManager

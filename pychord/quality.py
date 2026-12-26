@@ -135,6 +135,12 @@ class QualityManager:
         raise ValueError(f"Unknown quality: {name}")
 
     def get_qualities(self) -> dict[str, Quality]:
+        """
+        Return the qualities in the table, keyed by name.
+
+        Names that :meth:`get_quality` parses as a base quality plus modifiers,
+        e.g. ``"m7b5"`` or ``"7(b9)"``, are not included.
+        """
         return dict(self._qualities)
 
     def set_quality(self, name: str, intervals: tuple[str, ...]) -> None:
@@ -179,7 +185,8 @@ def _apply_modifiers(
     :param modifiers: The rest of the quality name after the base.
     :param bare: Whether altered tensions without parentheses are allowed.
     :return: The resulting intervals, or None if ``modifiers`` cannot be parsed.
-    :raises ValueError: If a modifier omits a degree the chord doesn't have.
+    :raises ValueError: If a modifier omits a degree the chord doesn't have,
+        or fewer than two notes would remain.
     """
     items: list[str] = []
     pos = 0
@@ -189,7 +196,7 @@ def _apply_modifiers(
             return None
         group, standalone, tension = m.groups()
         if group is not None:
-            parts = group.split(",")
+            parts = [p.strip() for p in group.split(",")]
             if not all(_MODIFIER_RE.fullmatch(p) for p in parts):
                 return None
             items.extend(parts)
@@ -201,23 +208,26 @@ def _apply_modifiers(
             return None
         pos = m.end()
 
-    intervals = list(base)
-    for item in items:
-        if item.startswith(("no", "omit")):
-            degree = item.removeprefix("omit").removeprefix("no")
-            remaining = [i for i in intervals if i.lstrip("b#") != degree]
-            if degree == "1" or len(remaining) == len(intervals):
-                raise ValueError(f"Cannot omit degree {degree}")
-            intervals = remaining
-            continue
-        interval = item.removeprefix("add")
-        if interval in intervals:
-            continue
-        degree = interval.lstrip("b#")
-        if not item.startswith("add") and degree != interval and degree in intervals:
-            intervals[intervals.index(degree)] = interval
-        else:
+    # Apply modifiers in a fixed order so that the result doesn't depend on
+    # the order they are written in: alterations replace any spelling of
+    # their degree in the base, then tensions are added, then degrees omitted.
+    omits = [i for i in items if i.startswith(("no", "omit"))]
+    additions = [i.removeprefix("add") for i in items if i not in omits]
+    altered = {
+        i.lstrip("b#") for i in items if i not in omits and i.startswith(("b", "#"))
+    }
+    intervals = [i for i in base if i.lstrip("b#") not in altered]
+    for interval in additions:
+        if interval not in intervals:
             intervals.append(interval)
+    for item in omits:
+        degree = item.removeprefix("omit").removeprefix("no")
+        remaining = [i for i in intervals if i.lstrip("b#") != degree]
+        if degree == "1" or len(remaining) == len(intervals):
+            raise ValueError(f"Cannot omit degree {degree}")
+        intervals = remaining
+    if len(intervals) < 2:
+        raise ValueError("A quality needs at least two notes")
     return tuple(sorted(intervals, key=_get_interval_pitch))
 
 

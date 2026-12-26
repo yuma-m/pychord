@@ -234,6 +234,12 @@ class TestQualityModifiers(unittest.TestCase):
             ("9(no3)", ["1", "5", "b7", "9"]),
             ("7b9(no5)", ["1", "3", "b7", "b9"]),
             ("(b5)b9", ["1", "3", "b5", "b9"]),
+            ("dim(#5)", ["1", "b3", "#5"]),
+            ("aug(b5)", ["1", "3", "b5"]),
+            ("7b5#5", ["1", "3", "b5", "#5", "b7"]),
+            ("Madd11", ["1", "3", "5", "11"]),
+            ("M(9)", ["1", "3", "5", "9"]),
+            ("7(b9, #11)", ["1", "3", "5", "b7", "b9", "#11"]),
         ]:
             with self.subTest(name=name):
                 q = self.quality_manager.get_quality(name)
@@ -252,6 +258,18 @@ class TestQualityModifiers(unittest.TestCase):
                 first = self.quality_manager.get_quality(names[0])
                 for name in names[1:]:
                     self.assertEqual(first, self.quality_manager.get_quality(name))
+
+    def test_order_independent(self):
+        for a, b in [
+            ("7(9,b9)", "7(b9,9)"),
+            ("7(no5,b5)", "7(b5,no5)"),
+            ("13(no11,#11)", "13(#11,no11)"),
+        ]:
+            with self.subTest(a=a, b=b):
+                self.assertEqual(
+                    self.quality_manager.get_quality(a).intervals,
+                    self.quality_manager.get_quality(b).intervals,
+                )
 
     def test_inversion(self):
         q = self.quality_manager.get_quality("7(b9)", inversion=1)
@@ -286,6 +304,15 @@ class TestQualityModifiers(unittest.TestCase):
                 with self.assertRaises(ValueError) as cm:
                     self.quality_manager.get_quality(name)
                 self.assertEqual(str(cm.exception), f"Unknown quality: {name}")
+
+    def test_too_few_notes(self):
+        for name in ["5(no5)", "7(no3,no5,no7)"]:
+            with self.subTest(name=name):
+                with self.assertRaises(ValueError) as cm:
+                    self.quality_manager.get_quality(name)
+                self.assertEqual(
+                    str(cm.exception), "A quality needs at least two notes"
+                )
 
     def test_invalid_omit(self):
         for name, degree in [("7(no9)", "9"), ("7(no1)", "1"), ("omit7", "7")]:
