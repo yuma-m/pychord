@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from .chord import Chord
 from .quality import QualityManager
 from .utils import note_to_val
@@ -9,17 +11,28 @@ def find_chords_from_notes(notes: list[str]) -> list[Chord]:
 
     Notes repeating a pitch that already appeared (e.g. octave doublings) are ignored.
 
+    If no chord matches exactly, seventh chords missing their 5th or 3rd are
+    searched for and named with a ``noN`` modifier, e.g. ``C7(no5)``.
+
     :param notes: List of notes arranged from lower note, e.g. ``["C", "Eb", "G"]``.
     """
     if not notes:
         raise ValueError("Please specify notes which consist a chord.")
     notes = _remove_duplicate_notes(notes)
+    return _find_chords(notes, _find_quality) or _find_chords(
+        notes, _find_quality_with_omission
+    )
+
+
+def _find_chords(
+    notes: list[str], find_quality: Callable[[list[int]], str | None]
+) -> list[Chord]:
     root = notes[0]
     chords = []
     for rotated_notes in get_all_rotated_notes(notes):
         rotated_root = rotated_notes[0]
         positions = notes_to_positions(rotated_notes, rotated_root)
-        quality = QualityManager().find_quality_from_components(positions)
+        quality = find_quality(positions)
         if quality is None:
             continue
         if rotated_root == root:
@@ -28,6 +41,35 @@ def find_chords_from_notes(notes: list[str]) -> list[Chord]:
             chord = f"{rotated_root}{quality}/{root}"
         chords.append(Chord(chord))
     return chords
+
+
+def _find_quality(positions: list[int]) -> str | None:
+    quality = QualityManager().find_quality_from_components(positions)
+    return None if quality is None else quality.quality
+
+
+def _find_quality_with_omission(positions: list[int]) -> str | None:
+    """
+    Find a seventh chord quality that matches the positions with its 5th or 3rd omitted.
+
+    The 3rd is only omitted from four-note seventh chords, since tensions such as
+    ``#9`` would otherwise stand in for it. Among qualities with the same notes,
+    the first one in the table wins, e.g. ``7(no3)`` over ``m7(no3)``.
+    """
+    manager = QualityManager()
+    for degree in ("5", "3"):
+        for name, base in manager.get_qualities().items():
+            if not any(i.lstrip("b#") == "7" for i in base.intervals):
+                continue
+            if degree == "3" and len(base.intervals) > 4:
+                continue
+            try:
+                quality = manager.get_quality(f"{name}(no{degree})")
+            except ValueError:
+                continue
+            if list(quality.components) == positions:
+                return quality.quality
+    return None
 
 
 def notes_to_positions(notes: list[str], root: str) -> list[int]:
