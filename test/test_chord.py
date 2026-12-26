@@ -10,6 +10,8 @@ class TestChordCreations(unittest.TestCase):
             ("Am", "A", "m"),
             ("A-", "A", "-"),
             ("C69", "C", "69"),
+            ("C6/9", "C", "6/9"),
+            ("Am6/9", "A", "m6/9"),
             ("Bm7-5", "B", "m7-5"),
             ("Dm7b5", "D", "m7b5"),
         ]:
@@ -36,6 +38,7 @@ class TestChordCreations(unittest.TestCase):
         for chord, expected_root, expected_quality, expected_on in [
             ("F/G", "F", "", "G"),
             ("Dm/G", "D", "m", "G"),
+            ("C6/9/E", "C", "6/9", "E"),
         ]:
             with self.subTest(chord=chord):
                 c = Chord(chord)
@@ -52,6 +55,9 @@ class TestChordCreations(unittest.TestCase):
             ("C/2", "C", "", ["G", "C", "E"]),
             ("Dm7b5/1", "D", "m7b5", ["F", "Ab", "C", "D"]),
             ("C/1/F", "C", "", ["F", "E", "G", "C"]),
+            ("C6/1", "C", "6", ["E", "G", "A", "C"]),
+            ("C6/9/1", "C", "6/9", ["E", "G", "A", "D", "C"]),
+            ("C6/9/1/F", "C", "6/9", ["F", "E", "G", "A", "D", "C"]),
         ]:
             with self.subTest(chord=chord):
                 c = Chord(chord)
@@ -65,6 +71,8 @@ class TestChordCreations(unittest.TestCase):
 
     def test_eq_quality_alias(self):
         self.assertEqual(Chord("Cmaj7"), Chord("CM7"))
+        self.assertEqual(Chord("C6/9"), Chord("C69"))
+        self.assertEqual(Chord("Am6/9"), Chord("Am69"))
 
     def test_eq_root_alias(self):
         self.assertEqual(Chord("C#"), Chord("Db"))

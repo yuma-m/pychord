@@ -171,7 +171,8 @@ to chords created afterwards; call `load_default_qualities()` to restore the def
 
 ### Inversions
 
-Append `/N` to a chord name for its Nth inversion. You can also add a bass note after another slash:
+Append `/N` to a chord name for its Nth inversion. You can also add a bass note after another slash.
+`C6/9` is not an inversion, it is the same chord as `C69`.
 
 ```python
 >>> Chord("C/1").components() # First inversion of C

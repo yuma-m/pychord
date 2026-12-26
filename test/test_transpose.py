@@ -49,6 +49,12 @@ class TestChordTranspose(unittest.TestCase):
         self.assertEqual(c.chord, "Dm7/3/G")
         self.assertEqual(c.components(), Chord("Dm7/3/G").components())
 
+    def test_transpose_quality_with_slash(self):
+        c = Chord("C6/9/E")
+        c.transpose(5)
+        self.assertEqual(c.chord, "F6/9/A")
+        self.assertEqual(c.components(), Chord("F69/A").components())
+
     def test_invalid_transpose_type(self):
         c = Chord("Am")
         self.assertRaises(TypeError, c.transpose, "A")

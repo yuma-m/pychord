@@ -161,6 +161,12 @@ class TestOverwriteQuality(unittest.TestCase):
         self.quality_manager.set_quality("11", ("1", "3", "5", "b7", "11"))
         self.assertEqual(chord.components(), ["C", "E", "G", "Bb", "D", "F"])
 
+    def test_name_with_slash(self):
+        self.quality_manager.set_quality("7/13", ("1", "3", "b7", "13"))
+        self.assertEqual(Chord("C7/13").components(), ["C", "E", "Bb", "A"])
+        self.assertEqual(Chord("C7/13/1").components(), ["E", "Bb", "A", "C"])
+        self.assertEqual(Chord("C7/1").components(), ["E", "G", "Bb", "C"])
+
     def test_invalid_interval(self):
         for interval in ["", "x", "0", "b", "3b", "b3x", "3\n"]:
             with self.subTest(interval=interval):
