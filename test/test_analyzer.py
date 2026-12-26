@@ -69,6 +69,26 @@ class TestFindChordsFromNotes(unittest.TestCase):
                 chords = find_chords_from_notes(notes)
                 self.assertEqual([str(c) for c in chords], expected_chord_strs)
 
+    def test_find_chords_with_omitted_degree(self):
+        for notes, expected_chord_strs in [
+            (["C", "G", "Bb"], ["C7(no3)"]),
+            (["C", "E", "Bb"], ["C7(no5)"]),
+            (["E", "Bb", "C"], ["C7(no5)/E"]),
+            (["C", "Eb", "Bb"], ["Cm7(no5)"]),
+            (["C", "E", "B"], ["CM7(no5)"]),
+            (["C", "G", "B"], ["CM7(no3)"]),
+            (["C", "E", "Bb", "D"], ["C9(no5)"]),
+            # Exact matches take precedence over omissions
+            (["C", "D", "G"], ["Csus2", "Gsus4/C"]),
+            # Only seventh chords are searched with omissions
+            (["C", "Bb", "D"], []),
+        ]:
+            with self.subTest(notes=notes):
+                chords = find_chords_from_notes(notes)
+                self.assertEqual([str(c) for c in chords], expected_chord_strs)
+                for chord in chords:
+                    self.assertEqual(chord, Chord(str(chord)))
+
     def test_idempotence(self):
         for _ in range(2):
             chords = find_chords_from_notes(["Eb", "Gb", "Bbb", "Dbb"])

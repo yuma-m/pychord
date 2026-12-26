@@ -91,7 +91,8 @@ True
 
 Pass the notes from lowest to highest. The first note is treated as the bass,
 which may differ from the chord root. The function checks rotations of the
-input; it does not try every ordering of the same notes.
+input; it does not try every ordering of the same notes. If nothing matches
+exactly, seventh chords missing their 5th or 3rd are also recognized.
 
 ```python
 >>> from pychord import find_chords_from_notes
@@ -105,6 +106,8 @@ input; it does not try every ordering of the same notes.
 [<Chord: D7/F#>]
 >>> find_chords_from_notes(["F", "G", "C"])
 [<Chord: Fsus2>, <Chord: Csus4/F>]
+>>> find_chords_from_notes(["C", "G", "Bb"])
+[<Chord: C7(no3)>]
 ```
 
 ### Chord progressions
