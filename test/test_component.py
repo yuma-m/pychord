@@ -68,6 +68,7 @@ class TestChordComponent(unittest.TestCase):
             ("Db5", [1, 8], ["Db", "Ab"]),
             ("D(b5)", [2, 6, 8], ["D", "F#", "Ab"]),
             ("Cno5", [0, 4], ["C", "E"]),
+            ("Gm7/3/C", [12, 17, 19, 22, 26], ["C", "F", "G", "Bb", "D"]),
             ("Cadd4", [0, 4, 5, 7], ["C", "E", "F", "G"]),
             ("CMadd4", [0, 4, 5, 7], ["C", "E", "F", "G"]),
             ("Cmadd4", [0, 3, 5, 7], ["C", "Eb", "F", "G"]),
@@ -134,6 +135,10 @@ class TestChordComponentWithPitch(unittest.TestCase):
             ("Cb", 4, ["Cb4", "Eb4", "Gb4"]),
             ("B#", 4, ["B#4", "D##5", "F##5"]),
             ("Abm/Cb", 4, ["Cb4", "Ab4", "Eb5"]),
+            # The bass note is less than an octave below an inversion
+            ("Cm7/3/F", 4, ["F4", "Bb4", "C5", "Eb5", "G5"]),
+            ("Gm7/3/C", 4, ["C5", "F5", "G5", "Bb5", "D6"]),
+            ("F/2/C", 4, ["C5", "F5", "A5"]),
         ]:
             with self.subTest(chord=chord, root_pitch=root_pitch):
                 c = Chord(chord)
