@@ -21,6 +21,25 @@ def _check_note(note: str) -> None:
         raise ValueError(f"Invalid note {note}")
 
 
+def _match_slash_quality(rest: str) -> str:
+    """
+    Return the longest quality name containing a slash that ``rest`` starts with,
+    so that e.g. ``"6/9"`` is not read as a slash chord or an inversion.
+
+    :param rest: The chord name after the root.
+    :return: The quality name, or ``""`` if none matches.
+    """
+    return max(
+        (
+            name
+            for name in QualityManager().get_qualities()
+            if "/" in name and f"{rest}/".startswith(f"{name}/")
+        ),
+        key=len,
+        default="",
+    )
+
+
 def parse(chord: str) -> tuple[str, Quality, int, str]:
     """
     Parse a string to get chord component.
@@ -41,16 +60,7 @@ def parse(chord: str) -> tuple[str, Quality, int, str]:
 
     _check_note(root)
 
-    # The quality itself can contain a slash (e.g. "6/9"), take it off first.
-    quality_name = max(
-        (
-            name
-            for name in QualityManager().get_qualities()
-            if "/" in name and f"{rest}/".startswith(f"{name}/")
-        ),
-        key=len,
-        default="",
-    )
+    quality_name = _match_slash_quality(rest)
     rest = rest[len(quality_name) :]
 
     inversion = 0

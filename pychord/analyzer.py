@@ -1,7 +1,7 @@
 from collections.abc import Callable
 
 from .chord import Chord
-from .quality import QualityManager
+from .quality import Quality, QualityManager, _degree
 from .utils import note_to_val
 
 
@@ -19,9 +19,8 @@ def find_chords_from_notes(notes: list[str]) -> list[Chord]:
     if not notes:
         raise ValueError("Please specify notes which consist a chord.")
     notes = _remove_duplicate_notes(notes)
-    return _find_chords(notes, _find_quality) or _find_chords(
-        notes, _find_quality_with_omission
-    )
+    chords = _find_chords(notes, _find_quality)
+    return chords or _find_chords(notes, _find_quality_with_omission)
 
 
 def _find_chords(
@@ -59,9 +58,7 @@ def _find_quality_with_omission(positions: list[int]) -> str | None:
     manager = QualityManager()
     for degree in ("5", "3"):
         for name, base in manager.get_qualities().items():
-            if not any(i.lstrip("b#") == "7" for i in base.intervals):
-                continue
-            if degree == "3" and len(base.intervals) > 4:
+            if not _can_omit(base, degree):
                 continue
             try:
                 quality = manager.get_quality(f"{name}(no{degree})")
@@ -70,6 +67,12 @@ def _find_quality_with_omission(positions: list[int]) -> str | None:
             if list(quality.components) == positions:
                 return quality.quality
     return None
+
+
+def _can_omit(base: Quality, degree: str) -> bool:
+    intervals = base.intervals
+    is_seventh = any(_degree(i) == "7" for i in intervals)
+    return is_seventh and (degree != "3" or len(intervals) <= 4)
 
 
 def notes_to_positions(notes: list[str], root: str) -> list[int]:
