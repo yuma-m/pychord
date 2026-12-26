@@ -192,9 +192,9 @@ on={self._on}"""
             if self._on:
                 on_value = note_to_val(self._on)
                 components = [c for c in components if c % 12 != on_value % 12]
-                if on_value > components[0]:
-                    on_value -= 12
-                components.insert(0, on_value)
+                # Put the bass note less than an octave below the other notes
+                lowest = components[0]
+                components.insert(0, lowest - (lowest - on_value) % 12)
             return components
 
     def components_with_pitch(self, root_pitch: int) -> list[str]:
