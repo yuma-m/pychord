@@ -51,11 +51,17 @@ def _find_quality(positions: list[int]) -> str | None:
 def _find_quality_with_omission(positions: list[int]) -> str | None:
     """
     Find a seventh chord quality that matches the positions with its 5th or 3rd omitted.
+
+    The 3rd is only omitted from four-note seventh chords, since tensions such as
+    ``#9`` would otherwise stand in for it. Among qualities with the same notes,
+    the first one in the table wins, e.g. ``7(no3)`` over ``m7(no3)``.
     """
     manager = QualityManager()
     for degree in ("5", "3"):
         for name, base in manager.get_qualities().items():
             if not any(i.lstrip("b#") == "7" for i in base.intervals):
+                continue
+            if degree == "3" and len(base.intervals) > 4:
                 continue
             try:
                 quality = manager.get_quality(f"{name}(no{degree})")

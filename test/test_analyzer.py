@@ -82,6 +82,9 @@ class TestFindChordsFromNotes(unittest.TestCase):
             (["C", "D", "G"], ["Csus2", "Gsus4/C"]),
             # Only seventh chords are searched with omissions
             (["C", "Bb", "D"], []),
+            # The 3rd is not omitted from chords with tensions
+            (["C", "G", "Bb", "Eb"], []),
+            (["C", "Eb", "Bb", "D"], ["Cm9(no5)"]),
         ]:
             with self.subTest(notes=notes):
                 chords = find_chords_from_notes(notes)
