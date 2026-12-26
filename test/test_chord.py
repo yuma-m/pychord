@@ -29,6 +29,8 @@ class TestChordCreations(unittest.TestCase):
             "A###",  # too many sharps
             "H",
             "Csus3",
+            "C7(foo)",
+            "C79",
             "C/B###",
         ]:
             with self.subTest(chord=chord):
@@ -64,6 +66,39 @@ class TestChordCreations(unittest.TestCase):
                 self.assertEqual(expected_root, c.root)
                 self.assertEqual(expected_quality, c.quality.quality)
                 self.assertEqual(expected_components, c.components())
+
+    def test_modifiers(self):
+        for (
+            chord,
+            expected_root,
+            expected_quality,
+            expected_on,
+            expected_components,
+        ) in [
+            ("C7(b9,#11)", "C", "7(b9,#11)", "", ["C", "E", "G", "Bb", "Db", "F#"]),
+            ("F#m7b9", "F#", "m7b9", "", ["F#", "A", "C#", "E", "G"]),
+            ("Ebmadd11", "Eb", "madd11", "", ["Eb", "Gb", "Bb", "Ab"]),
+            ("C7(b9)/1", "C", "7(b9)", "", ["E", "G", "Bb", "Db", "C"]),
+            ("C7(b9)/E", "C", "7(b9)", "E", ["E", "C", "G", "Bb", "Db"]),
+            ("Am7(omit5)/G", "A", "m7(omit5)", "G", ["G", "A", "C"]),
+        ]:
+            with self.subTest(chord=chord):
+                c = Chord(chord)
+                self.assertEqual(expected_root, c.root)
+                self.assertEqual(expected_quality, c.quality.quality)
+                self.assertEqual(expected_on, c.on)
+                self.assertEqual(expected_components, c.components())
+
+    def test_modifiers_transpose(self):
+        c = Chord("C7(b9)/G")
+        c.transpose(2)
+        self.assertEqual(c.chord, "D7(b9)/A")
+        self.assertEqual(c.components(), ["A", "D", "F#", "C", "Eb"])
+
+    def test_eq_modifier_spellings(self):
+        self.assertEqual(Chord("C7(b9,#11)"), Chord("C7b9#11"))
+        self.assertEqual(Chord("Cm7(b5)"), Chord("Cm7-5"))
+        self.assertNotEqual(Chord("C7(b9)"), Chord("C7(#9)"))
 
     def test_eq(self):
         self.assertEqual(Chord("C"), Chord("C"))

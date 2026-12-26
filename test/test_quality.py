@@ -200,3 +200,123 @@ class TestIterateQualities(unittest.TestCase):
         self.quality_manager.set_quality("testquality", ("1",))
         qualities = self.quality_manager.get_qualities()
         assert "testquality" in qualities
+
+
+class TestQualityModifiers(unittest.TestCase):
+    def setUp(self):
+        self.quality_manager = QualityManager()
+
+    def tearDown(self):
+        self.quality_manager.load_default_qualities()
+
+    def test_intervals(self):
+        for name, expected in [
+            ("7(b9,#11)", ["1", "3", "5", "b7", "b9", "#11"]),
+            ("7(b9)(13)", ["1", "3", "5", "b7", "b9", "13"]),
+            ("7(b9,#9)", ["1", "3", "5", "b7", "b9", "#9"]),
+            ("m7(9)", ["1", "b3", "5", "b7", "9"]),
+            ("m7(9,11)", ["1", "b3", "5", "b7", "9", "11"]),
+            ("6(9)", ["1", "3", "5", "6", "9"]),
+            ("m7b9", ["1", "b3", "5", "b7", "b9"]),
+            ("9#11b13", ["1", "3", "5", "b7", "9", "#11", "b13"]),
+            ("maj7(#11)", ["1", "3", "5", "7", "#11"]),
+            ("7(b5)", ["1", "3", "b5", "b7"]),
+            ("13(b9)", ["1", "3", "5", "b7", "b9", "11", "13"]),
+            ("9(9)", ["1", "3", "5", "b7", "9"]),
+            ("7(b9)b9", ["1", "3", "5", "b7", "b9"]),
+            ("madd11", ["1", "b3", "5", "11"]),
+            ("sus2add4", ["1", "2", "4", "5"]),
+            ("maj7add#11", ["1", "3", "5", "7", "#11"]),
+            ("7sus4(b9)", ["1", "4", "5", "b7", "b9"]),
+            ("no3", ["1", "5"]),
+            ("(no3)", ["1", "5"]),
+            ("m7(omit5)", ["1", "b3", "b7"]),
+            ("9(no3)", ["1", "5", "b7", "9"]),
+            ("7b9(no5)", ["1", "3", "b7", "b9"]),
+            ("(b5)b9", ["1", "3", "b5", "b9"]),
+            ("dim(#5)", ["1", "b3", "#5"]),
+            ("aug(b5)", ["1", "3", "b5"]),
+            ("7b5#5", ["1", "3", "b5", "#5", "b7"]),
+            ("Madd11", ["1", "3", "5", "11"]),
+            ("M(9)", ["1", "3", "5", "9"]),
+            ("7(b9, #11)", ["1", "3", "5", "b7", "b9", "#11"]),
+        ]:
+            with self.subTest(name=name):
+                q = self.quality_manager.get_quality(name)
+                self.assertEqual(q.quality, name)
+                self.assertEqual(q.intervals, expected)
+
+    def test_eq_spellings(self):
+        for names in [
+            ("7-9", "7b9", "7(b9)"),
+            ("7b9#11", "7(b9,#11)", "7(b9)(#11)", "7b9(#11)"),
+            ("m7-5", "m7b5", "m7(b5)"),
+            ("69", "6(9)", "6add9"),
+            ("no5", "omit5", "(no5)"),
+        ]:
+            with self.subTest(names=names):
+                first = self.quality_manager.get_quality(names[0])
+                for name in names[1:]:
+                    self.assertEqual(first, self.quality_manager.get_quality(name))
+
+    def test_order_independent(self):
+        for a, b in [
+            ("7(9,b9)", "7(b9,9)"),
+            ("7(no5,b5)", "7(b5,no5)"),
+            ("13(no11,#11)", "13(#11,no11)"),
+        ]:
+            with self.subTest(a=a, b=b):
+                self.assertEqual(
+                    self.quality_manager.get_quality(a).intervals,
+                    self.quality_manager.get_quality(b).intervals,
+                )
+
+    def test_inversion(self):
+        q = self.quality_manager.get_quality("7(b9)", inversion=1)
+        self.assertEqual(q.intervals, ["3", "5", "b7", "b9", "15"])
+
+    def test_custom_base(self):
+        self.quality_manager.set_quality("m7", ("1", "b3", "b7"))
+        q = self.quality_manager.get_quality("m7(9)")
+        self.assertEqual(q.intervals, ["1", "b3", "b7", "9"])
+
+    def test_custom_quality_takes_precedence(self):
+        self.quality_manager.set_quality("7(b9)", ("1", "3", "b7", "b9"))
+        q = self.quality_manager.get_quality("7(b9)")
+        self.assertEqual(q.intervals, ["1", "3", "b7", "b9"])
+
+    def test_unknown(self):
+        for name in [
+            "7(foo)",
+            "7(",
+            "7()",
+            "7(b9,)",
+            "7(5)",
+            "79",
+            "b9",
+            "#11",
+            "7add",
+            "7add3",
+            "7no",
+            "foo(b9)",
+        ]:
+            with self.subTest(name=name):
+                with self.assertRaises(ValueError) as cm:
+                    self.quality_manager.get_quality(name)
+                self.assertEqual(str(cm.exception), f"Unknown quality: {name}")
+
+    def test_too_few_notes(self):
+        for name in ["5(no5)", "7(no3,no5,no7)"]:
+            with self.subTest(name=name):
+                with self.assertRaises(ValueError) as cm:
+                    self.quality_manager.get_quality(name)
+                self.assertEqual(
+                    str(cm.exception), "A quality needs at least two notes"
+                )
+
+    def test_invalid_omit(self):
+        for name, degree in [("7(no9)", "9"), ("7(no1)", "1"), ("omit7", "7")]:
+            with self.subTest(name=name):
+                with self.assertRaises(ValueError) as cm:
+                    self.quality_manager.get_quality(name)
+                self.assertEqual(str(cm.exception), f"Cannot omit degree {degree}")
