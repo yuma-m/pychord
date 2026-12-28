@@ -237,9 +237,14 @@ class TestRecognizedQualities(unittest.TestCase):
 
     def test_includes_table(self):
         qualities = self.quality_manager.get_recognized_qualities()
-        for name in self.quality_manager.get_qualities():
+        for name in self.quality_manager._qualities:
             with self.subTest(name=name):
                 self.assertIn(name, qualities)
+
+    def test_excludes_legacy_qualities(self):
+        qualities = self.quality_manager.get_recognized_qualities()
+        self.assertNotIn("m7b5", qualities)
+        self.assertNotIn("7(b9)", qualities)
 
     def test_includes_omissions(self):
         qualities = self.quality_manager.get_recognized_qualities()

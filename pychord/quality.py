@@ -156,6 +156,8 @@ class QualityManager:
         These are the qualities in the table, followed by seventh chords from
         the table with their 5th or 3rd omitted, e.g. ``"9(no5)"``. When several
         qualities have the same notes, the one that comes first is returned.
+        Unlike :meth:`get_qualities`, names removed from the table in v1.6.0,
+        such as ``"m7b5"``, are not included.
         """
         return {**self._qualities, **dict(self._omission_qualities())}
 
