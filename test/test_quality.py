@@ -263,6 +263,11 @@ class TestRecognizedQualities(unittest.TestCase):
         self.assertIn("7alt", qualities)
         self.assertEqual(qualities["7alt(no5)"].intervals, ["1", "3", "b7", "#9"])
 
+    def test_prefers_table_over_parsing(self):
+        self.quality_manager.set_quality("7(no5)", ("1", "3", "b7", "9"))
+        qualities = self.quality_manager.get_recognized_qualities()
+        self.assertEqual(qualities["7(no5)"].intervals, ["1", "3", "b7", "9"])
+
 
 class TestQualityModifiers(unittest.TestCase):
     def setUp(self):

@@ -53,7 +53,7 @@ def _find_quality_with_omission(positions: list[int]) -> str | None:
 
     Among qualities with the same notes, the first one wins, e.g. ``7(no3)`` over ``m7(no3)``.
     """
-    for quality in QualityManager()._omission_qualities().values():
+    for _, quality in QualityManager()._omission_qualities():
         if list(quality.components) == positions:
             return quality.quality
     return None

@@ -1,6 +1,7 @@
 import functools
 import re
 import threading
+from collections.abc import Iterator
 from typing import Any, ClassVar, Literal, overload
 
 from .constants.qualities import DEFAULT_QUALITIES, LEGACY_QUALITY_NAMES
@@ -150,31 +151,33 @@ class QualityManager:
 
     def get_recognized_qualities(self) -> dict[str, Quality]:
         """
-        Return the qualities that :func:`find_chords_from_notes` can recognize, keyed by name.
+        Return the qualities that :func:`~pychord.find_chords_from_notes` searches, keyed by name.
 
         These are the qualities in the table, followed by seventh chords from
-        the table with their 5th or 3rd omitted, e.g. ``"9(no5)"``.
+        the table with their 5th or 3rd omitted, e.g. ``"9(no5)"``. When several
+        qualities have the same notes, the one that comes first is returned.
         """
-        return {**self._qualities, **self._omission_qualities()}
+        return {**self._qualities, **dict(self._omission_qualities())}
 
-    def _omission_qualities(self) -> dict[str, Quality]:
+    def _omission_qualities(self) -> Iterator[tuple[str, Quality]]:
         """
-        Return seventh chords from the table with their 5th or 3rd omitted.
+        Yield seventh chords from the table with their 5th or 3rd omitted.
 
         The 3rd is only omitted from four-note seventh chords, since tensions such as
         ``#9`` would otherwise stand in for it.
         """
-        qualities: dict[str, Quality] = {}
         for degree in ("5", "3"):
             for name, base in self._qualities.items():
                 if not _can_omit(base._intervals, degree):
                     continue
                 omitted = f"{name}(no{degree})"
                 try:
-                    qualities[omitted] = self._parse_quality(omitted)
+                    yield (
+                        omitted,
+                        self._qualities.get(omitted) or self._parse_quality(omitted),
+                    )
                 except ValueError:
                     continue
-        return qualities
 
     def set_quality(self, name: str, intervals: tuple[str, ...]) -> None:
         """
