@@ -57,7 +57,7 @@ def _find_quality_with_omission(positions: list[int]) -> str | None:
     """
     manager = QualityManager()
     for degree in ("5", "3"):
-        for name, base in manager.get_qualities().items():
+        for name, base in manager._qualities.items():
             if not _can_omit(base, degree):
                 continue
             try:

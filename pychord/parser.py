@@ -32,7 +32,7 @@ def _match_slash_quality(rest: str) -> str:
     return max(
         (
             name
-            for name in QualityManager().get_qualities()
+            for name in QualityManager()._qualities
             if "/" in name and f"{rest}/".startswith(f"{name}/")
         ),
         key=len,

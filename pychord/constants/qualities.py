@@ -95,3 +95,34 @@ DEFAULT_QUALITIES = [
     ("maj13", ("1", "3", "5", "7", "9", "11", "13")),
     ("M13", ("1", "3", "5", "7", "9", "11", "13")),
 ]
+
+# Names removed from DEFAULT_QUALITIES in v1.6.0 because QualityManager parses
+# them. QualityManager.get_qualities still lists them for backward compatibility.
+LEGACY_QUALITY_NAMES = (
+    "omit5",
+    "m(omit5)",
+    "7b5",
+    "7#5",
+    "m7b5",
+    "m7#5",
+    "majadd4",
+    "Madd4",
+    "majadd9",
+    "Madd9",
+    "7b9",
+    "7(b9)",
+    "7#9",
+    "9b5",
+    "9#5",
+    "7#11",
+    "maj7#11",
+    "M7#11",
+    "7b13",
+    "M7add11",
+    "mM7add11",
+    "M7add13",
+    "9#11",
+    "13b9",
+    "13#9",
+    "13#11",
+)
