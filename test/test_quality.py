@@ -228,6 +228,42 @@ class TestIterateQualities(unittest.TestCase):
         self.assertIn("m(omit5)", qualities)
 
 
+class TestRecognizedQualities(unittest.TestCase):
+    def setUp(self):
+        self.quality_manager = QualityManager()
+
+    def tearDown(self):
+        self.quality_manager.load_default_qualities()
+
+    def test_includes_table(self):
+        qualities = self.quality_manager.get_recognized_qualities()
+        for name in self.quality_manager.get_qualities():
+            with self.subTest(name=name):
+                self.assertIn(name, qualities)
+
+    def test_includes_omissions(self):
+        qualities = self.quality_manager.get_recognized_qualities()
+        for name, intervals in [
+            ("7(no5)", ["1", "3", "b7"]),
+            ("9(no5)", ["1", "3", "b7", "9"]),
+            ("7(no3)", ["1", "5", "b7"]),
+        ]:
+            with self.subTest(name=name):
+                self.assertEqual(qualities[name].intervals, intervals)
+
+    def test_excludes_unsupported_omissions(self):
+        qualities = self.quality_manager.get_recognized_qualities()
+        for name in ["6(no5)", "9(no3)", "7sus4(no3)"]:
+            with self.subTest(name=name):
+                self.assertNotIn(name, qualities)
+
+    def test_follows_added_qualities(self):
+        self.quality_manager.set_quality("7alt", ("1", "3", "b5", "b7", "#9"))
+        qualities = self.quality_manager.get_recognized_qualities()
+        self.assertIn("7alt", qualities)
+        self.assertEqual(qualities["7alt(no5)"].intervals, ["1", "3", "b7", "#9"])
+
+
 class TestQualityModifiers(unittest.TestCase):
     def setUp(self):
         self.quality_manager = QualityManager()

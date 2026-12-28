@@ -148,6 +148,34 @@ class QualityManager:
                 continue
         return qualities
 
+    def get_recognized_qualities(self) -> dict[str, Quality]:
+        """
+        Return the qualities that :func:`find_chords_from_notes` can recognize, keyed by name.
+
+        These are the qualities in the table, followed by seventh chords from
+        the table with their 5th or 3rd omitted, e.g. ``"9(no5)"``.
+        """
+        return {**self._qualities, **self._omission_qualities()}
+
+    def _omission_qualities(self) -> dict[str, Quality]:
+        """
+        Return seventh chords from the table with their 5th or 3rd omitted.
+
+        The 3rd is only omitted from four-note seventh chords, since tensions such as
+        ``#9`` would otherwise stand in for it.
+        """
+        qualities: dict[str, Quality] = {}
+        for degree in ("5", "3"):
+            for name, base in self._qualities.items():
+                if not _can_omit(base._intervals, degree):
+                    continue
+                omitted = f"{name}(no{degree})"
+                try:
+                    qualities[omitted] = self._parse_quality(omitted)
+                except ValueError:
+                    continue
+        return qualities
+
     def set_quality(self, name: str, intervals: tuple[str, ...]) -> None:
         """
         Define a new quality or override an existing one.
@@ -193,6 +221,11 @@ def _invert(intervals: tuple[str, ...]) -> tuple[str, ...]:
 
 def _degree(interval: str) -> str:
     return interval.lstrip("b#")
+
+
+def _can_omit(intervals: tuple[str, ...], degree: str) -> bool:
+    is_seventh = any(_degree(i) == "7" for i in intervals)
+    return is_seventh and (degree != "3" or len(intervals) <= 4)
 
 
 def _is_omission(modifier: str) -> bool:
