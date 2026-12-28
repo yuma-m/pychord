@@ -201,6 +201,32 @@ class TestIterateQualities(unittest.TestCase):
         qualities = self.quality_manager.get_qualities()
         assert "testquality" in qualities
 
+    def test_legacy_qualities(self):
+        qualities = self.quality_manager.get_qualities()
+        for name in ["omit5", "m7b5", "7(b9)", "13#11"]:
+            with self.subTest(name=name):
+                self.assertEqual(qualities[name].quality, name)
+                self.assertEqual(
+                    qualities[name].intervals,
+                    self.quality_manager.get_quality(name).intervals,
+                )
+
+    def test_legacy_qualities_follow_base_override(self):
+        self.quality_manager.set_quality("7", ("1", "3", "5", "bb7"))
+        qualities = self.quality_manager.get_qualities()
+        self.assertEqual(qualities["7b5"].intervals, ["1", "3", "b5", "bb7"])
+
+    def test_legacy_quality_overridden(self):
+        self.quality_manager.set_quality("m7b5", ("1", "b3", "b5"))
+        qualities = self.quality_manager.get_qualities()
+        self.assertEqual(qualities["m7b5"].intervals, ["1", "b3", "b5"])
+
+    def test_legacy_quality_unparsable_after_override(self):
+        self.quality_manager.set_quality("", ("1", "3"))
+        qualities = self.quality_manager.get_qualities()
+        self.assertNotIn("omit5", qualities)
+        self.assertIn("m(omit5)", qualities)
+
 
 class TestQualityModifiers(unittest.TestCase):
     def setUp(self):

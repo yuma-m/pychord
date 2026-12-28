@@ -3,7 +3,7 @@ import re
 import threading
 from typing import Any, ClassVar, Literal, overload
 
-from .constants.qualities import DEFAULT_QUALITIES
+from .constants.qualities import DEFAULT_QUALITIES, LEGACY_QUALITY_NAMES
 from .constants.scales import RELATIVE_KEY_DICT
 from .utils import augment, diminish, note_to_val
 
@@ -131,9 +131,20 @@ class QualityManager:
         Return the qualities in the table, keyed by name.
 
         Names that :meth:`get_quality` parses as a base quality plus modifiers,
-        e.g. ``"m7b5"`` or ``"7(b9)"``, are not included.
+        e.g. ``"7(b9,#11)"`` or ``"9no5"``, are not included, except for those
+        that were in the table before v1.6.0, such as ``"m7b5"`` or ``"7(b9)"``.
+        They are kept for backward compatibility, and their removal is under
+        consideration.
         """
-        return dict(self._qualities)
+        qualities = dict(self._qualities)
+        for name in LEGACY_QUALITY_NAMES:
+            if name in qualities:
+                continue
+            try:
+                qualities[name] = self._parse_quality(name)
+            except ValueError:
+                continue
+        return qualities
 
     def set_quality(self, name: str, intervals: tuple[str, ...]) -> None:
         """
