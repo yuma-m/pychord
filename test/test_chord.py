@@ -95,6 +95,16 @@ class TestChordCreations(unittest.TestCase):
         self.assertEqual(c.chord, "D7(b9)/A")
         self.assertEqual(c.components(), ["A", "D", "F#", "C", "Eb"])
 
+    def test_modified_slash_quality(self):
+        self.assertEqual(Chord("C6/9(#11)"), Chord("C69(#11)"))
+        self.assertEqual(Chord("C6/9#11"), Chord("C69#11"))
+
+        c = Chord("Cm6/9(no5)/1/F")
+        self.assertEqual(c, Chord("Cm69(no5)/1/F"))
+        c.transpose(2)
+        self.assertEqual(c.chord, "Dm6/9(no5)/1/G")
+        self.assertEqual(c, Chord(str(c)))
+
     def test_eq_modifier_spellings(self):
         self.assertEqual(Chord("C7(b9,#11)"), Chord("C7b9#11"))
         self.assertEqual(Chord("Cm7(b5)"), Chord("Cm7-5"))

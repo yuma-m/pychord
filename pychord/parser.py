@@ -33,7 +33,10 @@ def _match_slash_quality(rest: str) -> str:
         (
             name
             for name in QualityManager()._qualities
-            if "/" in name and f"{rest}/".startswith(f"{name}/")
+            if "/" in name
+            and rest.startswith(name)
+            # Allow modifiers after 6/9, but don't split a longer inversion number.
+            and not rest[len(name) : len(name) + 1].isdigit()
         ),
         key=len,
         default="",
