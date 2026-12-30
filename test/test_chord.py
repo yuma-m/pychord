@@ -49,7 +49,12 @@ class TestChordCreations(unittest.TestCase):
                 self.assertEqual(expected_on, c.on)
 
     def test_invalid_slash_chord(self):
-        self.assertRaises(ValueError, Chord, "C/H")
+        for chord in [
+            "C/H",
+            "C/E\n",  # trailing newline
+        ]:
+            with self.subTest(chord=chord):
+                self.assertRaises(ValueError, Chord, chord)
 
     def test_inversion(self):
         for chord, expected_root, expected_quality, expected_components in [
