@@ -55,6 +55,27 @@ class TestChordTranspose(unittest.TestCase):
         self.assertEqual(c.chord, "F6/9/A")
         self.assertEqual(c.components(), Chord("F69/A").components())
 
+    def test_transpose_slash_bass_spelling(self):
+        for chord, trans, scale, expected in [
+            # The bass keeps its interval above the root
+            ("C/E", 2, "C", "D/F#"),
+            ("C/E", -1, "C", "B/D#"),
+            ("C/E", 1, "C", "Db/F"),
+            ("C/Bb", 2, "C", "D/C"),
+            ("C/Gb", 2, "C", "D/Ab"),
+            ("Cm/Eb", 1, "C", "Dbm/Fb"),
+            ("D/F#", -2, "C", "C/E"),
+            ("F/A", 1, "E", "F#/A#"),
+            # A double accidental falls back to the new root's key
+            ("C#/F", 0, "C", "Db/F"),
+            ("C/B#", 2, "C", "D/D"),
+        ]:
+            with self.subTest(chord=chord, trans=trans, scale=scale):
+                c = Chord(chord)
+                c.transpose(trans, scale)
+                self.assertEqual(c.chord, expected)
+                self.assertEqual(c, Chord(expected))
+
     def test_invalid_transpose_type(self):
         c = Chord("Am")
         self.assertRaises(TypeError, c.transpose, "A")

@@ -1,6 +1,6 @@
 from typing import Any, Literal, Self, overload
 
-from .constants.scales import RELATIVE_KEY_DICT
+from .constants.scales import NOTE_VALUES, RELATIVE_KEY_DICT, SCALE_VAL_DICT
 from .parser import parse, parse_scale
 from .quality import Quality, QualityManager, scale_notes
 from .utils import augment, diminish, note_to_val, transpose_note
@@ -157,14 +157,18 @@ on={self._on}"""
         """
         Transpose the chord.
 
+        The root is spelled by ``scale``. A slash bass note keeps its interval
+        above the root, so ``C/E`` up two semitones is ``D/F#``.
+
         :param trans: The number of semitones.
-        :param scale: Key scale.
+        :param scale: Key scale used to spell the transposed root.
         """
         if not isinstance(trans, int):
             raise TypeError(f"Expected integers, not {type(trans)}")
-        self._root = transpose_note(self._root, trans, scale)
+        root = transpose_note(self._root, trans, scale)
         if self._on:
-            self._on = transpose_note(self._on, trans, scale)
+            self._on = _transpose_bass(self._root, self._on, root, trans)
+        self._root = root
         self._reconfigure_chord()
 
     @overload
@@ -227,3 +231,20 @@ on={self._on}"""
         inversion = f"/{self._inversion}" if self._inversion else ""
         on = f"/{self._on}" if self._on else ""
         self._chord = f"{self._root}{self._quality.quality}{inversion}{on}"
+
+
+_LETTERS = "CDEFGAB"
+
+
+def _transpose_bass(root: str, on: str, new_root: str, trans: int) -> str:
+    """Spell a transposed slash bass note at the same interval above the new root.
+
+    Fall back to the new root's key when that would need a double accidental.
+    """
+    steps = _LETTERS.index(on[0]) - _LETTERS.index(root[0])
+    letter = _LETTERS[(_LETTERS.index(new_root[0]) + steps) % 7]
+    pitch = (note_to_val(on) + trans) % 12
+    alteration = (pitch - NOTE_VALUES[letter] + 6) % 12 - 6
+    if abs(alteration) > 1:
+        return SCALE_VAL_DICT[new_root][pitch]
+    return letter + ("#" if alteration > 0 else "b") * abs(alteration)
