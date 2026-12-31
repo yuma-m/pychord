@@ -39,6 +39,10 @@ class TestFindChordsFromNotes(unittest.TestCase):
         with self.assertRaises(ValueError):
             find_chords_from_notes([])
 
+    def test_find_chords_from_notes_with_octaves(self):
+        with self.assertRaises(ValueError):
+            find_chords_from_notes(["C4", "E4", "G4"])
+
     def test_find_chords_from_notes(self):
         """
         Validates that the specified notes translated to the expected chords.
