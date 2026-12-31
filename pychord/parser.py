@@ -4,7 +4,7 @@ from .constants.scales import RELATIVE_KEY_DICT
 from .quality import Quality, QualityManager
 
 # We accept notes with up to two flats or two sharps.
-note_re = re.compile("^[A-G](b{0,2}|#{0,2})$")
+note_re = re.compile("[A-G](b{0,2}|#{0,2})")
 
 inversion_re = re.compile("/([0-9]+)")
 
@@ -17,7 +17,7 @@ def _check_mode(mode: str) -> None:
 
 def _check_note(note: str) -> None:
     """Raise ValueError if note is invalid"""
-    if not note_re.match(note):
+    if not note_re.fullmatch(note):
         raise ValueError(f"Invalid note {note}")
 
 
