@@ -18,5 +18,8 @@ class TestUtils(unittest.TestCase):
         self.assertEqual(note_to_val("C"), 0)
 
     def test_note_to_val_invalid(self):
-        with self.assertRaises(ValueError):
-            note_to_val("X")
+        for note in ["", "X", "C4", "E\n", "Cx"]:
+            with self.subTest(note=note):
+                with self.assertRaises(ValueError) as cm:
+                    note_to_val(note)
+                self.assertEqual(str(cm.exception), f"Unknown note {note}")
