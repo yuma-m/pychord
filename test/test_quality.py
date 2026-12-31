@@ -161,6 +161,13 @@ class TestOverwriteQuality(unittest.TestCase):
         self.quality_manager.set_quality("11", ("1", "3", "5", "b7", "11"))
         self.assertEqual(chord.components(), ["C", "E", "G", "Bb", "D", "F"])
 
+    def test_slash_bass_matches_all_components(self):
+        self.quality_manager.set_quality("8", ("1", "8"))
+        chord = Chord("Db8/C#")
+        self.assertEqual(chord.components(), ["C#"])
+        self.assertEqual(chord.components(visible=False), [1])
+        self.assertEqual(chord.components_with_pitch(4), ["C#4"])
+
     def test_name_with_slash(self):
         self.quality_manager.set_quality("7/13", ("1", "3", "b7", "13"))
         self.assertEqual(Chord("C7/13").components(), ["C", "E", "Bb", "A"])
