@@ -51,6 +51,8 @@ class TestChordCreations(unittest.TestCase):
     def test_invalid_slash_chord(self):
         for chord in [
             "C/H",
+            "C/1/2",
+            "Cm7/3/2/F",
             "C/E\n",  # trailing newline
         ]:
             with self.subTest(chord=chord):

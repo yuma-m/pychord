@@ -70,7 +70,7 @@ def parse(chord: str) -> tuple[str, Quality, int, str]:
     inversion_m = inversion_re.search(rest)
     if inversion_m:
         inversion = int(inversion_m.group(1))
-        rest = inversion_re.sub("", rest)
+        rest = inversion_re.sub("", rest, count=1)
 
     on_chord_idx = rest.find("/")
     if on_chord_idx >= 0:
