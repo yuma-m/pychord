@@ -1,7 +1,7 @@
 from collections.abc import Callable
 
 from .chord import Chord
-from .quality import Quality, QualityManager, _degree
+from .quality import QualityManager
 from .utils import note_to_val
 
 
@@ -51,28 +51,12 @@ def _find_quality_with_omission(positions: list[int]) -> str | None:
     """
     Find a seventh chord quality that matches the positions with its 5th or 3rd omitted.
 
-    The 3rd is only omitted from four-note seventh chords, since tensions such as
-    ``#9`` would otherwise stand in for it. Among qualities with the same notes,
-    the first one in the table wins, e.g. ``7(no3)`` over ``m7(no3)``.
+    Among qualities with the same notes, the first one wins, e.g. ``7(no3)`` over ``m7(no3)``.
     """
-    manager = QualityManager()
-    for degree in ("5", "3"):
-        for name, base in manager._qualities.items():
-            if not _can_omit(base, degree):
-                continue
-            try:
-                quality = manager.get_quality(f"{name}(no{degree})")
-            except ValueError:
-                continue
-            if list(quality.components) == positions:
-                return quality.quality
+    for _, quality in QualityManager()._omission_qualities():
+        if list(quality.components) == positions:
+            return quality.quality
     return None
-
-
-def _can_omit(base: Quality, degree: str) -> bool:
-    intervals = base.intervals
-    is_seventh = any(_degree(i) == "7" for i in intervals)
-    return is_seventh and (degree != "3" or len(intervals) <= 4)
 
 
 def notes_to_positions(notes: list[str], root: str) -> list[int]:

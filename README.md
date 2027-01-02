@@ -159,6 +159,10 @@ a base quality and modifiers, such as `7(b9,#11)` or `9no5`, except for those th
 before v1.6.0, such as `m7b5` or `7(b9)`. They are kept for backward compatibility, and their removal
 is under consideration.
 
+`QualityManager().get_recognized_qualities()` lists the qualities that `find_chords_from_notes`
+searches: the base qualities in the table, followed by seventh chords with their 5th or 3rd omitted,
+such as `9(no5)`.
+
 Other names are read as a base quality followed by modifiers:
 
 - tensions and alterations in parentheses, optionally comma-separated: `C7(b9,#11)`, `C7(b9)(13)`, `Cm7(9)`

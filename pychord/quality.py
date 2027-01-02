@@ -1,6 +1,7 @@
 import functools
 import re
 import threading
+from collections.abc import Iterator
 from typing import Any, ClassVar, Literal, overload
 
 from .constants.qualities import DEFAULT_QUALITIES, LEGACY_QUALITY_NAMES
@@ -148,6 +149,38 @@ class QualityManager:
                 continue
         return qualities
 
+    def get_recognized_qualities(self) -> dict[str, Quality]:
+        """
+        Return the qualities that :func:`~pychord.find_chords_from_notes` searches, keyed by name.
+
+        These are the qualities in the table, followed by seventh chords from
+        the table with their 5th or 3rd omitted, e.g. ``"9(no5)"``. When several
+        qualities have the same notes, the one that comes first is returned.
+        Unlike :meth:`get_qualities`, names removed from the table in v1.6.0,
+        such as ``"m7b5"``, are not included.
+        """
+        return {**self._qualities, **dict(self._omission_qualities())}
+
+    def _omission_qualities(self) -> Iterator[tuple[str, Quality]]:
+        """
+        Yield seventh chords from the table with their 5th or 3rd omitted.
+
+        The 3rd is only omitted from four-note seventh chords, since tensions such as
+        ``#9`` would otherwise stand in for it.
+        """
+        for degree in ("5", "3"):
+            for name, base in self._qualities.items():
+                if not _can_omit(base._intervals, degree):
+                    continue
+                omitted = f"{name}(no{degree})"
+                try:
+                    yield (
+                        omitted,
+                        self._qualities.get(omitted) or self._parse_quality(omitted),
+                    )
+                except ValueError:
+                    continue
+
     def set_quality(self, name: str, intervals: tuple[str, ...]) -> None:
         """
         Define a new quality or override an existing one.
@@ -193,6 +226,11 @@ def _invert(intervals: tuple[str, ...]) -> tuple[str, ...]:
 
 def _degree(interval: str) -> str:
     return interval.lstrip("b#")
+
+
+def _can_omit(intervals: tuple[str, ...], degree: str) -> bool:
+    is_seventh = any(_degree(i) == "7" for i in intervals)
+    return is_seventh and (degree != "3" or len(intervals) <= 4)
 
 
 def _is_omission(modifier: str) -> bool:
